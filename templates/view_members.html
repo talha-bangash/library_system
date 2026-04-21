@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>View Members | Library System</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; }
+
+    nav {
+      background: #1a237e; padding: 14px 30px;
+      display: flex; align-items: center; gap: 20px;
+    }
+    nav span { color: #fff; font-size: 1.2rem; font-weight: 700; margin-right: auto; }
+    nav a {
+      color: #c5cae9; text-decoration: none; font-size: 0.9rem;
+      padding: 6px 14px; border-radius: 6px; transition: background 0.2s;
+    }
+    nav a:hover, nav a.active { background: #3949ab; color: #fff; }
+
+    .container { max-width: 1000px; margin: 40px auto; padding: 0 20px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    h2 { color: #1a237e; font-size: 1.6rem; }
+
+    .btn {
+      padding: 10px 22px; border: none; border-radius: 8px;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer; text-decoration: none;
+      display: inline-block;
+    }
+    .btn-primary { background: #1a237e; color: #fff; }
+    .btn-primary:hover { background: #3949ab; }
+    .btn-edit   { background: #1565c0; color: #fff; padding: 6px 12px; font-size: 0.82rem; }
+    .btn-edit:hover { background: #1976d2; }
+    .btn-danger { background: #e53935; color: #fff; padding: 6px 12px; font-size: 0.82rem; }
+    .btn-danger:hover { background: #c62828; }
+
+    .card {
+      background: #fff; border-radius: 12px;
+      overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: #1a237e; color: #fff; }
+    th { padding: 14px 16px; text-align: left; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    td { padding: 13px 16px; border-bottom: 1px solid #eceff1; font-size: 0.9rem; color: #37474f; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f5f7ff; }
+
+    .actions { display: flex; gap: 8px; }
+    .empty { text-align: center; padding: 40px; color: #90a4ae; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span>📚 Library System</span>
+  <a href="/books/view">View Books</a>
+  <a href="/members/view" class="active">View Members</a>
+  <a href="/members/add">Add Member</a>
+  <a href="/issue">Issue Book</a>
+</nav>
+
+<div class="container">
+  <div class="header">
+    <h2>👥 Members List</h2>
+    <a href="/members/add"><button class="btn btn-primary">+ Add Member</button></a>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Address</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="membersTable">
+        <tr><td colspan="6" class="empty">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+async function loadMembers() {
+  const res = await fetch('/api/members');
+  const members = await res.json();
+  const tbody = document.getElementById('membersTable');
+
+  if (members.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty">No members found.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = members.map((m, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td><strong>${m.name}</strong></td>
+      <td>${m.email}</td>
+      <td>${m.phone || '—'}</td>
+      <td>${m.address || '—'}</td>
+      <td>
+        <div class="actions">
+          <a href="/members/edit/${m.id}">
+            <button class="btn btn-edit">Edit</button>
+          </a>
+          <button class="btn btn-danger" onclick="deleteMember(${m.id}, '${m.name}')">Delete</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function deleteMember(id, name) {
+  if (!confirm(`Delete member "${name}"? This cannot be undone.`)) return;
+  const res = await fetch(`/api/members/${id}`, { method: 'DELETE' });
+  if (res.ok) loadMembers();
+  else alert('Error deleting member.');
+}
+
+loadMembers();
+</script>
+</body>
+</html>

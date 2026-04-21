@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>View Books | Library System</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; }
+
+    nav {
+      background: #1a237e;
+      padding: 14px 30px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    nav span { color: #fff; font-size: 1.2rem; font-weight: 700; margin-right: auto; }
+    nav a {
+      color: #c5cae9; text-decoration: none; font-size: 0.9rem;
+      padding: 6px 14px; border-radius: 6px; transition: background 0.2s;
+    }
+    nav a:hover, nav a.active { background: #3949ab; color: #fff; }
+
+    .container { max-width: 1000px; margin: 40px auto; padding: 0 20px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    h2 { color: #1a237e; font-size: 1.6rem; }
+
+    .btn {
+      padding: 10px 22px; border: none; border-radius: 8px;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary { background: #1a237e; color: #fff; }
+    .btn-primary:hover { background: #3949ab; }
+    .btn-danger  { background: #e53935; color: #fff; padding: 6px 14px; }
+    .btn-danger:hover { background: #c62828; }
+
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .search-bar input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1.5px solid #cfd8dc;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    .search-bar input:focus { border-color: #3949ab; outline: none; }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: #1a237e; color: #fff; }
+    th { padding: 14px 16px; text-align: left; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    td { padding: 13px 16px; border-bottom: 1px solid #eceff1; font-size: 0.9rem; color: #37474f; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f5f7ff; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .badge-green { background: #e8f5e9; color: #2e7d32; }
+    .badge-red   { background: #ffebee; color: #c62828; }
+
+    .empty { text-align: center; padding: 40px; color: #90a4ae; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span>📚 Library System</span>
+  <a href="/books/view" class="active">View Books</a>
+  <a href="/books/add">Add Book</a>
+  <a href="/members/view">Members</a>
+  <a href="/issue">Issue Book</a>
+</nav>
+
+<div class="container">
+  <div class="header">
+    <h2>📖 Book Inventory</h2>
+    <a href="/books/add"><button class="btn btn-primary">+ Add Book</button></a>
+  </div>
+
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="Search by title, author, category, or ISBN..." oninput="loadBooks()"/>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Title</th>
+          <th>Author</th>
+          <th>Category</th>
+          <th>ISBN</th>
+          <th>Qty</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="booksTable">
+        <tr><td colspan="7" class="empty">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+async function loadBooks() {
+  const search = document.getElementById('searchInput').value.trim();
+  const res = await fetch(`/api/books?search=${encodeURIComponent(search)}`);
+  const books = await res.json();
+  const tbody = document.getElementById('booksTable');
+
+  if (books.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty">No books found.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = books.map((b, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td><strong>${b.title}</strong></td>
+      <td>${b.author}</td>
+      <td>${b.category || '—'}</td>
+      <td>${b.isbn || '—'}</td>
+      <td>
+        <span class="badge ${b.quantity > 0 ? 'badge-green' : 'badge-red'}">
+          ${b.quantity}
+        </span>
+      </td>
+      <td>
+        <button class="btn btn-danger" onclick="deleteBook(${b.id}, '${b.title}')">Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function deleteBook(id, title) {
+  if (!confirm(`Delete "${title}"? This cannot be undone.`)) return;
+  const res = await fetch(`/api/books/${id}`, { method: 'DELETE' });
+  if (res.ok) loadBooks();
+  else alert('Error deleting book.');
+}
+
+// Load on page start
+loadBooks();
+</script>
+</body>
+</html>
